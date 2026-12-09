@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>For u I would</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Dancing+Script:wght@500&display=swap">
+<style>
+  :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+  html,body{height:100%;margin:0;background:#000;overflow:hidden}
+  canvas{display:block;touch-action:none}
+  #msg{position:fixed;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom,0px));text-align:center;
+    font-family:"Great Vibes","Snell Roundhand","Brush Script MT",cursive;font-size:clamp(18px,4.4vw,26px);line-height:1.35;letter-spacing:.04em;
+    color:#ffe3ec;text-shadow:0 0 8px #ff4d79,0 0 22px #e0143c,0 0 40px #a3002a;opacity:0;animation:in 2.5s .6s forwards,glow 3s 3s infinite alternate;pointer-events:none}
+  #msg small{display:block;font-family:"Dancing Script","Snell Roundhand",cursive;font-weight:500;font-size:.72em;letter-spacing:.06em;color:#ffc2d4;margin-top:1px;text-shadow:0 0 8px #ff4d79}
+  @keyframes in{to{opacity:1}}
+  @keyframes glow{from{text-shadow:0 0 6px #ff4d79,0 0 16px #e0143c}to{text-shadow:0 0 12px #ff7a9c,0 0 34px #e0143c,0 0 60px #a3002a}}
+</style>
+</head>
+<body>
+<div id="msg">For u I would<small>I’ll always would bunny</small></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  // ---------- seeded random ----------
+  let seed=7; const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646};
+  // ---------- voxel store ----------
+  const vox=new Map();
+  const put=(x,y,z,c)=>{x=Math.round(x);y=Math.round(y);z=Math.round(z);vox.set(((x+64)<<16)|((y+64)<<8)|(z+64),[x,y,z,c])};
+  const mix=(a,b,t)=>{const A=new THREE.Color(a),B=new THREE.Color(b);return A.lerp(B,t).getHex()};
+  const coneR=(y,ang)=>2.5+(y+14)*0.46+Math.sin(ang*7)*0.9*(y+14)/36;
+
+  // ---------- stems ----------
+  for(let i=0;i<14;i++){
+    const a=i*2.4,r=i===0?0:1+Math.sqrt(i)*0.55,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    for(let y=-40;y<=-8;y++) put(x,y,z,mix(0x4fa31c,0x86d12e,rnd()));
+  }
+  // ---------- wrapping paper cone ----------
+  for(let y=-14;y<=22;y++){
+    for(let x=-22;x<=22;x++)for(let z=-22;z<=22;z++){
+      const ang=Math.atan2(z,x),r=coneR(y,ang),d=Math.hypot(x,z);
+      if(Math.abs(d-r)<0.75){
+        const fold=Math.sin(ang*9+y*0.15)>0;
+        put(x,y,z,fold?((x+y+z)&1?0xfbf2f4:0xf0e3e8):((x+y+z)&1?0xe6d6dd:0xf6e9ee));
+      }
+    }
+  }
+  // ---------- green dome + baby's breath ----------
+  const C=[0,19,0],DR=17;
+  for(let x=-DR;x<=DR;x++)for(let y=0;y<=DR;y++)for(let z=-DR;z<=DR;z++){
+    const d=Math.sqrt(x*x+y*y+z*z); if(d>DR)continue;
+    let c=mix(0x2f8a1e,0x7fe030,rnd()*0.8);
+    if(d>DR-2.2&&rnd()<0.22)c=0xffffff;
+    put(C[0]+x,C[1]+y,C[2]+z,c);
+  }
+  // ---------- helpers ----------
+function basis(n){
+  const up=Math.abs(n[1])>0.9?[1,0,0]:[0,1,0];
+  let u=[n[1]*up[2]-n[2]*up[1],n[2]*up[0]-n[0]*up[2],n[0]*up[1]-n[1]*up[0]];
+  const l=Math.hypot(...u);u=u.map(q=>q/l);
+  const v=[n[1]*u[2]-n[2]*u[1],n[2]*u[0]-n[0]*u[2],n[0]*u[1]-n[1]*u[0]];
+  return [u,v];
+}
+// ---------- leaves + baby's breath sprigs (drawn first, flowers cover them) ----------
+for(let k=0;k<14;k++){
+  const a=k*0.449+rnd()*0.2,dx=Math.cos(a),dz=Math.sin(a),L=13+rnd()*5,y0=17+rnd()*4,droop=8+rnd()*8;
+  for(let t=0;t<=1;t+=0.02){
+    const w=2.6*Math.sin(Math.PI*Math.pow(t,0.7)),rr=DR-3+t*L,y=y0+6*t-droop*t*t;
+    for(let s=-w;s<=w;s+=0.4)put(dx*rr-dz*s,y+Math.abs(s)*0.25,dz*rr+dx*s,Math.abs(s)<0.4?0x2a7512:mix(0x2f8a1e,0x8fe03a,rnd()*0.8));
+  }
+}
+for(let i=0;i<60;i++){
+  const ct=0.15+rnd()*0.85,ph=rnd()*6.283,st=Math.sqrt(1-ct*ct),n=[st*Math.cos(ph),ct,st*Math.sin(ph)];
+  const [u,v]=basis(n);
+  for(let r=DR;r<DR+6;r++)put(C[0]+n[0]*r,C[1]+n[1]*r,C[2]+n[2]*r,0x4fa31c);
+  const b=[C[0]+n[0]*(DR+6),C[1]+n[1]*(DR+6),C[2]+n[2]*(DR+6)];
+  for(let a=-1;a<=1;a++)for(let c=-1;c<=1;c++)if(rnd()<0.8)put(b[0]+u[0]*a+v[0]*c,b[1]+u[1]*a+v[1]*c,b[2]+u[2]*a+v[2]*c,rnd()<0.85?0xffffff:0xe8f0ff);
+}
+// ---------- lilies ----------
+const TYPES={red:[0xd10f22,0x7a0310,0xff5a48],pink:[0xe0457b,0x9e1248,0xffa3c0],white:[0xf8f4f2,0xcdb7c0,0xffffff]};
+const SPOT={red:0x4a0309,pink:0x7a1038,white:0xb8607a};
+// top flower, a ring of 5 on the shoulder, and 7 facing sideways at the rim
+const layout=[[0.96,0,'red',1.05]];
+['pink','red','white','red','pink'].forEach((t,i)=>layout.push([0.66,0.2+i*1.2566,t,1]));
+['red','white','pink','red','white','red','pink'].forEach((t,i)=>layout.push([0.14,0.5+i*0.8976,t,0.92]));
+function lily(n,type,sc,rot){
+  const [base,dark,light]=TYPES[type],R=DR+1.5;
+  const cen=[C[0]+n[0]*R,C[1]+n[1]*R,C[2]+n[2]*R],[u,v]=basis(n);
+  const P=(a,b,c)=>[0,1,2].map(i=>cen[i]+a*u[i]+b*v[i]+c*n[i]);
+  for(let k=0;k<6;k++){
+    const inner=k%2===0,a=k*Math.PI/3+rot,ca=Math.cos(a),sa=Math.sin(a);
+    const L=(inner?9.5:11.5)*sc,W=(inner?3.9:3.5)*sc;
+    for(let t=0;t<=1;t+=0.02){
+      const w=Math.max(0.5,W*Math.pow(Math.sin(Math.PI*Math.pow(t,0.75)),0.85));
+      const lift=(2.2*Math.sin(Math.PI*t*0.75)-3.4*t*t*t)*sc+(inner?1.2:0);
+      for(let s=-w;s<=w;s+=0.3){
+        const f=Math.abs(s)/w;
+        const h=lift+(1-f)*1.0*sc+Math.sin(t*14+k)*0.35*f*t;
+        let c=Math.abs(s)<0.45?mix(dark,base,0.35):mix(base,light,f*f*0.9);
+        if(t<0.25)c=mix(0xcfe35e,c,t/0.25);
+        else if(t<0.6&&f<0.8&&rnd()<0.1)c=SPOT[type];
+        if(f>0.9&&t>0.15)c=mix(c,dark,0.55);else if(t>0.92)c=mix(c,light,0.5);
+        const al=L*t,p=P(al*ca-s*sa,al*sa+s*ca,h);
+        put(p[0],p[1],p[2],c);put(p[0]-n[0],p[1]-n[1],p[2]-n[2],mix(c,dark,0.25));
+      }
+    }
+  }
+  for(let j=0;j<6;j++){
+    const a=j*Math.PI/3+rot+0.5;
+    for(let t=0;t<=1;t+=0.06){
+      const r=6.5*sc*t,p=P(Math.cos(a)*r,Math.sin(a)*r,(2+2.5*Math.sin(Math.PI*t))*sc+1.5);
+      put(p[0],p[1],p[2],t>0.85?0x8a2a0c:0xdfe58a);
+      if(t>0.85)put(p[0]+u[0],p[1]+u[1],p[2]+u[2],0x8a2a0c);
+    }
+  }
+  for(let t=0;t<=1;t+=0.06){const p=P(0,0,t*8*sc+1);put(p[0],p[1],p[2],t>0.85?0xe9ec4a:0x9ccf3a)}
+}
+for(const [ct,phi,type,sc] of layout){
+  const st=Math.sqrt(1-ct*ct);
+  lily([st*Math.cos(phi),ct,st*Math.sin(phi)],type,sc,rnd()*6.28);
+}
+// ---------- lily buds on the rim ----------
+for(let k=0;k<5;k++){
+  const ph=k*1.26+0.4,ct=0.4+rnd()*0.1,st=Math.sqrt(1-ct*ct),n=[st*Math.cos(ph),ct,st*Math.sin(ph)],[u,v]=basis(n);
+  for(let a=0;a<=11;a++){
+    const r=2.3*Math.sin(Math.PI*Math.pow(a/11,0.8))+0.4;
+    for(let b=-3;b<=3;b++)for(let c=-3;c<=3;c++)if(Math.hypot(b,c)<=r){
+      const q=DR+2+a,col=a<3?0x6fbf2a:mix(0xf27aa6,0xffd6e2,a/11);
+      put(C[0]+n[0]*q+u[0]*b+v[0]*c,C[1]+n[1]*q+u[1]*b+v[1]*c,C[2]+n[2]*q+u[2]*b+v[2]*c,col);
+    }
+  }
+}
+// ---------- ribbon + bow ----------
+  const PINK=0xd8132a,PINK2=0x9c0a1c;
+  for(let y=1;y<=4;y++)for(let a=0;a<360;a+=1.2){
+    const r=a*Math.PI/180,rr=coneR(y,r)+1.1;
+    put(Math.cos(r)*rr,y,Math.sin(r)*rr,(y+Math.round(a/3))&1?PINK:PINK2);
+  }
+  const zf=coneR(3,Math.PI/2)+2.2;
+  for(const sx of[-1,1]){
+    for(let a=0;a<360;a+=4){
+      const r=a*Math.PI/180;
+      for(const q of[0,1.2])put(sx*(5.5+Math.cos(r)*4.2),3.5+Math.sin(r)*3.2,zf+q,a%8?PINK:PINK2);
+    }
+  }
+  for(let x=-1;x<=1;x++)for(let y=2;y<=5;y++)put(x,y,zf+1,PINK2);
+  for(const sx of[-1,1])for(let t=0;t<=1;t+=0.02){
+    const y=2-t*17,x=sx*(1+t*5);
+    const z=coneR(y,Math.PI/2)+1.8;
+    for(let w=0;w<2;w++)put(x+w*sx*0.8,y,z,t&1?PINK:PINK2);
+  }
+
+  // ---------- three.js ----------
+  const renderer=new THREE.WebGLRenderer({antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  document.body.appendChild(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(0x000000);
+  const cam=new THREE.PerspectiveCamera(42,1,0.1,100);cam.position.set(0,1.2,21);cam.lookAt(0,0.5,0);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x553344,0.85));
+  const dl=new THREE.DirectionalLight(0xffffff,0.8);dl.position.set(6,10,12);scene.add(dl);
+
+  const S=0.15,arr=[...vox.values()];
+  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(S,S,S),new THREE.MeshLambertMaterial(),arr.length);
+  const m=new THREE.Matrix4(),col=new THREE.Color();
+  arr.forEach((v,i)=>{m.setPosition(v[0]*S,v[1]*S,v[2]*S);mesh.setMatrixAt(i,m);mesh.setColorAt(i,col.setHex(v[3]))});
+  mesh.instanceColor.needsUpdate=true;
+  const pivot=new THREE.Group();pivot.add(mesh);mesh.position.y=-0.6;
+  scene.add(pivot);
+
+  function resize(){
+    const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;
+    cam.position.z=w/h<0.8?27:21;cam.updateProjectionMatrix();
+  }
+  addEventListener('resize',resize);resize();
+
+  let drag=false,lx=0;
+  addEventListener('pointerdown',e=>{drag=true;lx=e.clientX});
+  addEventListener('pointerup',()=>drag=false);
+  addEventListener('pointermove',e=>{if(drag){pivot.rotation.y+=(e.clientX-lx)*0.01;lx=e.clientX}});
+
+  (function loop(t){
+    requestAnimationFrame(loop);
+    if(!drag)pivot.rotation.y+=0.008;
+    pivot.position.y=Math.sin(t*0.0012)*0.15;
+    renderer.render(scene,cam);
+  })(0);
+})();
+</script>
+</body>
+</html>
